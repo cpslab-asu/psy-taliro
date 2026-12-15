@@ -28,16 +28,16 @@ def f16_model(inputs: BlackboxInputs) -> Trace[dict[str, float]]:
     theta = inputs.static["theta"]
     psi = inputs.static["psi"]
 
-    initial_state = [vel, alpha, beta, phi, theta, psi, 0, 0, 0, 0, 0, 0, alt, power]
+    initial_state = [vel, alpha, beta, phi, theta, psi, 0, 0, 0, 0, 0, alt, power]
     step = 1.0 / 30.0
     autopilot = GcasAutopilot(init_mode="roll", stdout=False)
     result = run_f16_sim(initial_state, TSPAN[1], autopilot, step, extended_states=True)
     states = [
         {
-            "roll": state[4],
-            "pitch": state[5],
-            "yaw": state[6],
-            "alt": state[12],
+            "roll": state[3],
+            "pitch": state[4],
+            "yaw": state[5],
+            "alt": state[11],
         }
         for state in result["states"]
     ]
