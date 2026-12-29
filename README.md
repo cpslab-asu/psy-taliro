@@ -72,52 +72,37 @@ environments, and may be easier to set up on some systems.
 
 ## Example
 
+This model starts with a value between 0.8 and 1.2 that decays over time.
+The requirement says the value must stay above 0.5 for two seconds.
+A negative robustness score means a sample violated that requirement.
+
 ```python
-from math import pi
-
-from staliro import models, optimizers, specifications
-from staliro.options import Options
-from staliro.staliro import staliro
+import staliro
+from staliro.optimizers import UniformRandom
+from staliro.specifications import rtamt
 
 
-@models.blackbox()
-def aircraft_model(X, T, U):
-    """Blackbox model that represents the dynamics of an aircraft.
-
-    Arguments:
-        X: The static (initial) inputs to the system. A four-element vector of
-           the form [roll, pitch, yaw, thrust].
-        T: Interpolation times for the input signals
-        U: Interpolated values of the time-varying input signals
-
-    Returns:
-        trace: A set of timed state values representing the altitude of the
-               aircraft over time
-    """
-    ...
+@staliro.ode(method="RK45")
+def decay(inputs: staliro.OdeInputs) -> dict[str, float]:
+    return {"x": -inputs.state["x"]}
 
 
-# Requirement that the aircraft does not crash
-requirement = "[] (alt > 0.0)"
-
-# The altitude value is in the first column of the aircraft trace states
-specification = specifications.RTAMTDense(requirements, {"alt": 0})
-
-optimizer = optimizers.UniformRandom()
-options = Options(
-    runs=10,  # 10 independent optimization attempts
-    iterations=100,  # Generate 100 samples per optimization attempt
-    interval=(0.0, 2.0),  # Simulation interval is from 0 to 2 seconds
-    static_parameters=[
-        (-pi / 4, pi / 4),  # Roll
-        (-pi / 4, pi / 4),  # Pitch
-        (-pi / 4, pi / 4),  # Yaw
-        (0, 100),  # Thrust
-    ],
+specification = rtamt.parse_dense("always (x > 0.5)", {"x": 0})
+options = staliro.TestOptions(
+    runs=1,
+    iterations=10,
+    tspan=(0, 2),
+    static_inputs={"x": (0.8, 1.2)},
 )
 
-result = staliro(aircraft_model, specification, optimizer, options)
+runs = staliro.test(decay, specification, UniformRandom[float](), options)
+print(min(evaluation.cost for evaluation in runs[0].evaluations))
 ```
+
+For more examples, see the [nonlinear system](examples/nonlinear.py),
+[bilevel optimization](examples/bilevel.py),
+[automatic transmission](examples/autotrans.py), and
+[F-16 model](examples/f16.py).
 
 ## Documentation
 
